@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Large model weights & datasets
+*.keras
+*.h5
+*.zip
+neuroscan_workspace/
+neuroscan_exports/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Environment & OS
+.env
+.DS_Store
+Thumbs.db

@@ -1,0 +1,97 @@
+{
+  "dataset_info": {
+    "total_usable_images": 5712,
+    "after_exact_deduplication": 5521,
+    "train_count": 3864,
+    "val_count": 828,
+    "test_count": 829,
+    "split_note": "Internally held-out test set via image-level stratified split (patient IDs unavailable)."
+  },
+  "test_loss": 0.28795766830444336,
+  "test_accuracy": 0.8974668383598328,
+  "macro_precision": 0.8983774119300414,
+  "macro_recall": 0.8942086440006247,
+  "macro_f1": 0.8944702827957196,
+  "weighted_precision": 0.8988160388427827,
+  "weighted_recall": 0.8974668275030157,
+  "weighted_f1": 0.8962978821830004,
+  "abnormal_vs_notumor": {
+    "tp": 609,
+    "fn": 6,
+    "fp": 8,
+    "tn": 206,
+    "abnormal_recall_sensitivity": 0.9902439024390244,
+    "specificity": 0.9626168224299065
+  },
+  "classification_report": {
+    "glioma": {
+      "precision": 0.9329608938547486,
+      "recall": 0.8434343434343434,
+      "f1-score": 0.8859416445623343,
+      "support": 198.0
+    },
+    "meningioma": {
+      "precision": 0.8253968253968254,
+      "recall": 0.78,
+      "f1-score": 0.8020565552699229,
+      "support": 200.0
+    },
+    "notumor": {
+      "precision": 0.9716981132075472,
+      "recall": 0.9626168224299065,
+      "f1-score": 0.9671361502347418,
+      "support": 214.0
+    },
+    "pituitary": {
+      "precision": 0.8634538152610441,
+      "recall": 0.9907834101382489,
+      "f1-score": 0.9227467811158798,
+      "support": 217.0
+    },
+    "accuracy": 0.8974668275030157,
+    "macro avg": {
+      "precision": 0.8983774119300414,
+      "recall": 0.8942086440006247,
+      "f1-score": 0.8944702827957196,
+      "support": 829.0
+    },
+    "weighted avg": {
+      "precision": 0.8988160388427827,
+      "recall": 0.8974668275030157,
+      "f1-score": 0.8962978821830004,
+      "support": 829.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      167,
+      26,
+      0,
+      5
+    ],
+    [
+      10,
+      156,
+      6,
+      28
+    ],
+    [
+      2,
+      5,
+      206,
+      1
+    ],
+    [
+      0,
+      2,
+      0,
+      215
+    ]
+  ],
+  "class_names": [
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary"
+  ]
+}
