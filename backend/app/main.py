@@ -1,0 +1,76 @@
+"""FastAPI application entrypoint for Krikbuzz Live."""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api import admin, ai, auth, chat, health, matches, portal, predictions
+from app.core.config import get_settings
+from app.core.logging_config import setup_logging
+from app.database.base import Base
+from app.database.session import SessionLocal, engine
+import app.models  # noqa: F401
+from app.services.auth_service import seed_admin_user
+from app.services.seed_portal import seed_portal_data
+from app.simulator.engine import ball_simulator, ensure_demo_match
+from app.websockets import router as ws_router
+
+settings = get_settings()
+setup_logging(settings.log_level)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Initialize database schema, seed demo match/admin/portal, and manage simulator lifecycle."""
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        seed_admin_user(db)
+        ensure_demo_match(db)
+        seed_portal_data(db)
+
+    if settings.simulator_autostart:
+        ball_simulator.start()
+    logger.info("Krikbuzz Live backend ready (db=%s)", "sqlite" if settings.is_sqlite else "postgresql")
+    try:
+        yield
+    finally:
+        await ball_simulator.stop()
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version="1.0.0",
+    description="Real-time cricket match centre with AI commentary, grounded Q&A, predictions, and fan chat.",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_origin_regex=settings.cors_origin_regex or None,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, exc: Exception):
+    """Return safe error response without exposing internal stack traces."""
+    logger.exception("Unhandled server error: %s", exc)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error."})
+
+
+app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(matches.router)
+app.include_router(portal.router)
+app.include_router(predictions.router)
+app.include_router(chat.router)
+app.include_router(ai.router)
+app.include_router(admin.router)
+app.include_router(ws_router.router)

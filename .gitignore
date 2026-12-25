@@ -1,22 +1,26 @@
 # Python
 __pycache__/
 *.py[cod]
-.pytest_cache/
+*$py.class
+*.egg-info/
 .venv/
 venv/
+*.db
+*.sqlite3
 
-# Large model weights & datasets
-*.keras
-*.h5
-*.zip
-neuroscan_workspace/
-neuroscan_exports/
+# Node / Frontend
+node_modules/
+dist/
+build/
+.vite/
 
-# Frontend
-frontend/node_modules/
-frontend/dist/
-
-# Environment & OS
+# Environment
 .env
+.env.local
+.env.*.local
+
+# IDE / OS
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db

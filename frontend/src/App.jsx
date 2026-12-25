@@ -1,68 +1,57 @@
-import React, { useCallback, useEffect, useState } from "react";
-import Navbar from "./components/Navbar";
-import DisclaimerBanner from "./components/DisclaimerBanner";
-import Dashboard from "./pages/Dashboard";
-import MriAnalysis from "./pages/MriAnalysis";
-import About from "./pages/About";
-import { fetchHealth } from "./services/api";
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AppLayout } from './components/AppLayout'
+import { AuthProvider } from './context/AuthContext'
+import { MatchProvider } from './context/MatchContext'
+import { AdminPage } from './pages/AdminPage'
+import { ArchiveDetailPage } from './pages/ArchiveDetailPage'
+import { ArchivesPage } from './pages/ArchivesPage'
+import { AskAiPage } from './pages/AskAiPage'
+import { FanZonePage } from './pages/FanZonePage'
+import { HomePage } from './pages/HomePage'
+import { ImagesPage } from './pages/ImagesPage'
+import { LeaderboardPage } from './pages/LeaderboardPage'
+import { LiveMatchPage } from './pages/LiveMatchPage'
+import { LiveScoresPage } from './pages/LiveScoresPage'
+import { LoginPage } from './pages/LoginPage'
+import { PlayerProfilePage } from './pages/PlayerProfilePage'
+import { PredictionsPage } from './pages/PredictionsPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { SchedulePage } from './pages/SchedulePage'
+import { SignupPage } from './pages/SignupPage'
+import { TeamDetailPage } from './pages/TeamDetailPage'
+import { TeamsPage } from './pages/TeamsPage'
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState("dashboard");
-  const [backendStatus, setBackendStatus] = useState({
-    connected: false,
-    modelLoaded: false,
-    modelError: null,
-    classes: ["glioma", "meningioma", "notumor", "pituitary"],
-    analyzedCount: 0,
-  });
-
-  const refreshHealth = useCallback(async () => {
-    try {
-      const data = await fetchHealth();
-      setBackendStatus({
-        connected: true,
-        modelLoaded: Boolean(data.model_loaded),
-        modelError: data.model_error || null,
-        classes: data.classes || ["glioma", "meningioma", "notumor", "pituitary"],
-        analyzedCount: data.analyzed_count ?? 0,
-      });
-    } catch {
-      setBackendStatus((prev) => ({
-        ...prev,
-        connected: false,
-        modelLoaded: false,
-      }));
-    }
-  }, []);
-
-  useEffect(() => {
-    refreshHealth();
-    const timer = setInterval(refreshHealth, 15000);
-    return () => clearInterval(timer);
-  }, [refreshHealth]);
-
+export function App() {
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
-      <Navbar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        backendStatus={backendStatus}
-      />
-
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        {activeTab === "dashboard" && (
-          <Dashboard
-            backendStatus={backendStatus}
-            onNavigateAnalysis={() => setActiveTab("analysis")}
-          />
-        )}
-        {activeTab === "analysis" && (
-          <MriAnalysis onAnalysisComplete={refreshHealth} />
-        )}
-        {activeTab === "about" && <About />}
-
-        <DisclaimerBanner />
-      </main>
-    </div>
-  );
+    <BrowserRouter>
+      <AuthProvider>
+        <MatchProvider>
+          <AppLayout>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/teams" element={<TeamsPage />} />
+              <Route path="/teams/:id" element={<TeamDetailPage />} />
+              <Route path="/players/:id" element={<PlayerProfilePage />} />
+              <Route path="/live-scores" element={<LiveScoresPage />} />
+              <Route path="/live" element={<LiveMatchPage />} />
+              <Route path="/schedule" element={<SchedulePage />} />
+              <Route path="/archives" element={<ArchivesPage />} />
+              <Route path="/archives/:id" element={<ArchiveDetailPage />} />
+              <Route path="/images" element={<ImagesPage />} />
+              <Route path="/predictions" element={<PredictionsPage />} />
+              <Route path="/leaderboard" element={<LeaderboardPage />} />
+              <Route path="/fan-zone" element={<FanZonePage />} />
+              <Route path="/ask-ai" element={<AskAiPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+            </Routes>
+          </AppLayout>
+        </MatchProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  )
 }
+
+export default App

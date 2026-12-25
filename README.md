@@ -1,115 +1,205 @@
-# NeuroScan AI – Brain MRI Review Assistant
+# Krikbuzz Live — Every Ball. Every Moment. Live.
 
-## 1. Project Introduction
-**NeuroScan AI** is an end-to-end, AI-assisted brain MRI image classification prototype. It combines a reproducible **MobileNetV2** transfer-learning pipeline in Google Colab, a **Flask** REST API backend for validated preprocessing and real-model inference, and a **React + Tailwind CSS** medical review dashboard featuring structured MRI Review Summaries and grounded **Ask NeuroScan AI** question-answering.
-
-> **Disclaimer:** NeuroScan AI is an experimental AI-assisted image classification prototype. It is not a medical diagnostic tool and must not replace professional medical evaluation. All results require review by a qualified radiologist.
+A real-time cricket match centre where fans follow live ball-by-ball updates, read AI-generated commentary, predict upcoming overs, compete on a live leaderboard, chat in a moderated Fan Zone, and ask a data-grounded AI assistant about the match.
 
 ---
 
-## 2. Problem Statement
-Brain MRI interpretation requires specialized radiological expertise and careful review. Preliminary image triage and educational review workflows benefit from transparent AI prototypes that clearly surface class probabilities, flag uncertain or abnormal predictions for review, and avoid fabricating unsupported clinical claims.
+## Features
+
+- **Always-Live Demo Match (`demo`)**: Asynchronous ball simulator generating realistic T20 deliveries every 3 seconds with proper cricket scoring rules (wides, no-balls, wickets, strike rotation, bowler changes, innings progression).
+- **Sub-Second WebSocket Streaming & Replay**: `/ws?matchId=demo&since={seq}` replays all missed balls after `since` and hands off seamlessly to live broadcasts without duplicates or dropped events.
+- **AI Cricket Commentary**: Non-blocking background Gemini commentary generation per delivery with deterministic fallback if `GEMINI_API_KEY` is not configured.
+- **Over-by-Over Prediction Centre**: Predict `0-5`, `6-10`, or `11+` runs before an over starts; predictions lock on the first delivery and auto-score on over completion (`10` pts exact, `3` pts adjacent, `0` pts otherwise).
+- **Live Leaderboard**: Real-time rankings with top-3 podium cards, accuracy percentages, and current-user highlighting.
+- **Moderated Fan Zone**: Real-time WebSocket fan chat protected by a sliding-window rate limiter (max 5 messages per 10 seconds per user, HTTP 429) and AI content moderation (HTTP 422 on abusive content).
+- **Ask the Match — Grounded AI Assistant**: Answers user questions strictly from verified PostgreSQL/SQLAlchemy match statistics with numeric grounding validation.
+- **Role-Based Access Control & Admin Dashboard**: Argon2 password hashing, JWT Bearer auth, and admin-only simulator controls (`POST /api/matches/{id}/simulate`, `GET /api/admin/status`).
 
 ---
 
-## 3. Proposed Solution
-NeuroScan AI implements a strict three-layer separation:
-1. **Deep Learning Model Prediction:** A MobileNetV2 classifier trained on four MRI categories outputs raw softmax scores.
-2. **Grounded Explanation & Summary:** The backend formats a structured **MRI Review Summary** and powers **Ask NeuroScan AI** strictly from verified prediction outputs and image metadata.
-3. **Radiologist Final Review:** All tumor predictions (`glioma`, `meningioma`, `pituitary`) are marked `REVIEW_REQUIRED`, and `notumor` predictions explicitly state that disease is not ruled out.
+## Technology Stack
+
+- **Frontend**: React 19, Vite, Tailwind CSS v4, React Router, Lucide React, Axios, Native WebSocket API, Vitest + React Testing Library
+- **Backend**: Python, FastAPI, Uvicorn, SQLAlchemy 2, Alembic, Pydantic v2, PyJWT, Argon2 (`argon2-cffi`), Native FastAPI WebSockets
+- **Database**: PostgreSQL (`psycopg` v3 + Alembic migrations); SQLite fallback for local development when PostgreSQL is not running
+- **AI**: Google Gemini API (`google-genai`) with clearly documented deterministic fallbacks
+- **Testing**: Pytest, HTTPX, Vitest
 
 ---
 
-## 4. Dataset Source & Inspection Findings
-- **Repository:** [Mars-Shot-X-Dataset-](https://github.com/Sanvitha174/Mars-Shot-X-Dataset-/tree/main)
-- **Archive URL:** `https://github.com/Sanvitha174/Mars-Shot-X-Dataset-/archive/refs/heads/main.zip`
-- **Structure:** Contains `Training/` only (no official `Testing/` directory exists).
-- **Total Usable Images:** **5,712** (0 corrupted images found)
-  - `glioma`: 1,321
-  - `meningioma`: 1,339
-  - `notumor`: 1,595
-  - `pituitary`: 1,457
-- **Formats & Modes:** 5,707 JPEG, 5 PNG; color modes include `RGB` (3,236), `L` grayscale (2,472), `RGBA` (3), and `P` palette (1) — therefore preprocessing explicitly converts every image to `RGB`.
-- **Duplicates:** 148 exact MD5 duplicate groups (191 extra files) are removed before splitting to prevent data leakage.
-- **Annotation Scope:** The dataset provides **four image-class labels only** — not radiologist reports, bounding boxes, tumor staging, or patient identifiers.
+## Project Screenshots
+
+> Add screenshots of the running application here after capturing from your browser:
+> - Live Match Dashboard & Ball-by-Ball Commentary
+> - Prediction Centre & Live Leaderboard
+> - Fan Zone Chat & Ask the Match AI Assistant
+> - Admin Control Centre
 
 ---
 
-## 5. Technologies Used
-- **Deep Learning & Training:** Python, TensorFlow / Keras, MobileNetV2 (ImageNet weights), NumPy, Pillow, Scikit-learn, Matplotlib, Seaborn, Google Colab
-- **Backend:** Python, Flask, Flask-CORS, TensorFlow/Keras, NumPy, Pillow, Pytest
-- **Frontend:** React.js, Vite, Tailwind CSS, Lucide React, Axios
+## Folder Structure
+
+```text
+Krikbuzz Live/
+├── backend/
+│   ├── alembic/                  # Alembic database migrations
+│   ├── app/
+│   │   ├── ai/                   # Gemini client, commentary, moderation, grounded Q&A
+│   │   ├── api/                  # FastAPI route handlers
+│   │   ├── core/                 # Config, logging, Argon2 & JWT security
+│   │   ├── database/             # SQLAlchemy engine, Base, session dependency
+│   │   ├── models/               # User, Match, Ball, Prediction, ChatMessage
+│   │   ├── schemas/              # Pydantic request/response contracts
+│   │   ├── services/             # Auth, match aggregation, predictions, rate limiter
+│   │   ├── simulator/            # Cricket rules & async ball simulator state machine
+│   │   ├── websockets/           # ConnectionManager & /ws endpoint
+│   │   └── main.py               # FastAPI app & lifespan
+│   ├── tests/                    # Pytest integration & unit test suite
+│   ├── alembic.ini
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/           # AppLayout, ScoreboardCard, CommentaryFeed, etc.
+│   │   ├── context/              # AuthContext, MatchContext (WebSocket + replay)
+│   │   ├── pages/                # Home, LiveMatch, Predictions, Leaderboard, FanZone, AskAI, Profile, Admin, Auth
+│   │   ├── services/             # Axios API client & WS URL builder
+│   │   ├── test/                 # Vitest component & integration tests
+│   │   └── utils/                # Cricket formatting & ball badge helpers
+│   ├── package.json
+│   └── vite.config.js
+├── .env.example
+├── .gitignore
+├── ARCHITECTURE.md
+└── README.md
+```
 
 ---
 
-## 6. Model Architecture
-- **Input:** `224 × 224 × 3` RGB image scaled to `[-1.0, 1.0]` via `mobilenet_v2.preprocess_input`
-- **Backbone:** `MobileNetV2(include_top=False, weights="imagenet")`
-- **Head:** `GlobalAveragePooling2D` → `Dropout(0.3)` → `Dense(4, activation="softmax")`
+## Installation & Setup
 
----
+### 1. Environment Variables
 
-## 7. Training Process & How to Train in Google Colab
-1. Open `training/NeuroScan_AI_Model_Training.ipynb` in **Google Colab** (enable GPU runtime: `Runtime -> Change runtime type -> T4 GPU`).
-2. Run all cells sequentially from **Step 1** through **Step 11**:
-   - **Step 1–3:** Downloads/extracts the dataset and verifies class counts, formats, dimensions, corrupted files, and duplicates.
-   - **Step 4:** Deduplicates exact MD5 matches and creates a reproducible (`SEED=42`) **70% Train / 15% Validation / 15% Internally Held-Out Test** stratified split, with mild training-only augmentation.
-   - **Step 5–6:** Trains the classification head (`Adam lr=1e-3`, `SparseCategoricalCrossentropy`, `EarlyStopping`, `ModelCheckpoint`, `ReduceLROnPlateau`).
-   - **Step 7:** Unfreezes MobileNetV2 from layer 100 onward (keeping `BatchNormalization` frozen) and fine-tunes with `Adam lr=1e-5`.
-   - **Step 8:** Evaluates on the internally held-out test set (accuracy, precision, recall, F1, confusion matrix, and Abnormal vs. No-Tumor sensitivity/false negatives).
-   - **Step 9–11:** Exports `neuroscan_exports.zip`.
+Copy `.env.example` to `.env` in the repository root and update values as needed:
 
----
+```bash
+cp .env.example .env
+```
 
-## 8. How to Export & Place the Trained Model
-Extract `neuroscan_exports.zip` downloaded from Colab and place the files into:
-- `backend/model/neuroscan_model.keras`
-- `backend/model/class_names.json`
-- `evaluation/evaluation_results.json`
-- `evaluation/confusion_matrix.png`
-- `evaluation/training_history.json`
+Key variables:
+- `DATABASE_URL`: PostgreSQL connection string (e.g., `postgresql+psycopg://postgres:postgres@localhost:5432/krikbuzz_live`). If omitted locally, the backend uses `sqlite:///./backend/krikbuzz_live.db`.
+- `JWT_SECRET_KEY`: Long random secret for signing JWTs.
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`: Controlled admin account seeded on startup (never selectable via public signup).
+- `GEMINI_API_KEY`: Optional Google Gemini API key. If omitted or placeholder, deterministic fallbacks are used for commentary, moderation, and Q&A.
+- `SIMULATOR_INTERVAL_SECONDS`: Delivery interval in seconds (default `3.0`).
 
----
+### 2. Backend Setup & Database Migrations
 
-## 9. Backend Setup & Running
 ```bash
 cd backend
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# macOS/Linux:
+# source .venv/bin/activate
+
 pip install -r requirements.txt
-python app.py
-```
-The Flask server runs on `http://127.0.0.1:5000`.
-If `neuroscan_model.keras` has not been placed in `backend/model/`, `/api/predict` returns HTTP `503` with:
-`"Trained model not found. Please complete the Google Colab training process and add the exported model files."`
-
-Run automated backend tests:
-```bash
-python -m pytest backend/tests/test_backend.py -v
+alembic upgrade head
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
----
+### 3. Frontend Setup
 
-## 10. Frontend Setup & Running
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173` in your browser. Vite proxies `/api/*` requests to `http://127.0.0.1:5000`.
+
+Open `http://localhost:5173` in your browser.
 
 ---
 
-## 11. API Documentation
-- `GET /api/health` — Returns backend status, `model_loaded` boolean, `model_error`, `classes`, and `analyzed_count`.
-- `POST /api/predict` — Accepts `multipart/form-data` with `file` (`.jpg`, `.jpeg`, `.png`, max 10 MB). Returns `predicted_class`, `confidence`, `class_probabilities`, `review_status`, `is_uncertain`, `summary`, and `image_info`.
-- `POST /api/ask` — Accepts JSON `{ "question": "...", "analysis": { ... } }` and returns a grounded answer without inventing unsupported clinical details.
+## Deploying to Vercel
+
+1. **Backend (Persistent Host — Render / Railway / Fly.io)**:
+   - Because Krikbuzz Live runs a continuous 3-second ball simulator and persistent WebSockets (`/ws`), deploy `backend/` (using [backend/Dockerfile](file:///c:/Users/geeth/OneDrive/Desktop/Krikbuzz%20Live/backend/Dockerfile)) to a persistent container host with a PostgreSQL database.
+   - Set `DATABASE_URL`, `JWT_SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optional `GEMINI_API_KEY`.
+   - `CORS_ORIGIN_REGEX` defaults to `https://.*\.vercel\.app`, allowing your Vercel frontend automatically.
+2. **Frontend (Vercel)**:
+   - Import the repository into Vercel (the root [vercel.json](file:///c:/Users/geeth/OneDrive/Desktop/Krikbuzz%20Live/vercel.json) builds `frontend/` and configures React Router SPA rewrites).
+   - Set `VITE_API_BASE_URL` in Vercel Project Settings → Environment Variables to your backend URL (e.g., `https://your-backend.onrender.com`). `VITE_WS_BASE_URL` is automatically derived as `wss://...` if omitted.
 
 ---
 
-## 12. Evaluation Results
-Run `training/NeuroScan_AI_Model_Training.ipynb` in Google Colab to populate `evaluation/evaluation_results.json`, `evaluation/confusion_matrix.png`, and `evaluation/training_history.json` with your real trained model metrics.
+## Test Commands
+
+### Backend (Pytest)
+
+```bash
+cd backend
+.venv\Scripts\pytest.exe -v
+```
+
+### Frontend (Vitest)
+
+```bash
+cd frontend
+npm test
+```
 
 ---
 
-## 13. Limitations & Future Improvements
-- **Limitations:** Image-level splitting without patient IDs cannot guarantee patient-level separation; softmax scores are not calibrated probabilities; 2D slices lack 3D volumetric and clinical context; not medically validated.
-- **Future Improvements:** Patient-grouped splitting, probability calibration (temperature scaling), Grad-CAM visual attribution overlays, and multi-slice DICOM support.
+## Test Logins
+
+- **Admin Account** (seeded automatically from `.env` / defaults):
+  - Email: `admin@krikbuzz.live`
+  - Password: `AdminPass123!` (or your configured `ADMIN_PASSWORD`)
+- **Fan Account**:
+  - Register any new account via `/signup` (`POST /api/auth/signup`); all public registrations receive the `fan` role.
+
+---
+
+## API Documentation
+
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Public | Health check (`{"status": "ok"}`) |
+| `POST` | `/api/auth/signup` | Public | Register a `fan` user |
+| `POST` | `/api/auth/login` | Public | Authenticate and receive JWT |
+| `GET` | `/api/auth/me` | Bearer | Get current user profile |
+| `GET` | `/api/matches` | Public | List matches (includes `demo`) |
+| `GET` | `/api/matches/{id}` | Public | Full live scoreboard |
+| `GET` | `/api/matches/{id}/balls?since={seq}` | Public | Ball replay after `seq` |
+| `WS` | `/ws?matchId={id}&since={seq}` | Public | Replay missed balls + live stream |
+| `POST` | `/api/matches/{id}/predictions` | Bearer | Submit over prediction (`0-5`, `6-10`, `11+`) |
+| `GET` | `/api/matches/{id}/predictions` | Bearer | List current user's predictions |
+| `GET` | `/api/matches/{id}/leaderboard` | Public | Ranked match leaderboard |
+| `GET` | `/api/matches/{id}/chat` | Public | Recent moderated chat messages |
+| `POST` | `/api/matches/{id}/chat` | Bearer | Post chat message (rate-limited + moderated) |
+| `POST` | `/api/matches/{id}/ask` | Public | Grounded AI Q&A |
+| `POST` | `/api/matches/{id}/simulate` | Admin | Manually trigger one delivery |
+| `GET` | `/api/admin/status` | Admin | Simulator & system diagnostics |
+
+Interactive OpenAPI docs are available at `http://localhost:8000/docs`.
+
+---
+
+## Feature Completion Status
+
+- [x] Landing / Home Page with live demo match card
+- [x] Fan Signup, Login, Password Visibility Toggle, JWT + Argon2 + RBAC
+- [x] Live Match Dashboard with WebSocket status (`Connected`, `Reconnecting`, `Offline`)
+- [x] Ball-by-Ball Commentary Feed with non-blocking AI commentary
+- [x] Prediction Centre with over locking, duplicate prevention, and auto-scoring
+- [x] Live Leaderboard with top-3 podium and user highlighting
+- [x] Fan Zone live chat with 5/10s rate limiting and AI moderation (HTTP 422)
+- [x] Ask the Match grounded AI Q&A
+- [x] Admin Dashboard with manual simulator trigger & system health
+- [x] Pytest & Vitest automated test suites
+
+---
+
+## AI Tools Usage Log
+
+- **Google Gemini (`google-genai`)**: Used at runtime for single-delivery cricket commentary, chat content moderation, and natural-language match Q&A grounded in SQLAlchemy database queries. Deterministic fallbacks are implemented for offline/unconfigured environments.
+- **Antigravity AI Coding Assistant**: Used during development for full-stack scaffolding, modular backend/frontend implementation, test authoring, and documentation.

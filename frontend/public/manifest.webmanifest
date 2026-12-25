@@ -1,0 +1,16 @@
+{
+  "name": "Krikbuzz Live",
+  "short_name": "Krikbuzz",
+  "description": "Every Ball. Every Moment. Live. Real-time cricket match centre with AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050811",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/images/fallback-cricket.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
