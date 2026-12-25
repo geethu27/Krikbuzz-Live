@@ -1,6 +1,7 @@
 """FastAPI application entrypoint for Krikbuzz Live."""
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -22,23 +23,33 @@ settings = get_settings()
 setup_logging(settings.log_level)
 logger = logging.getLogger(__name__)
 
+IS_VERCEL = bool(os.getenv("VERCEL"))
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Initialize database schema, seed demo match/admin/portal, and manage simulator lifecycle."""
-    Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        seed_admin_user(db)
-        ensure_demo_match(db)
-        seed_portal_data(db)
+    try:
+        Base.metadata.create_all(bind=engine)
+        with SessionLocal() as db:
+            seed_admin_user(db)
+            ensure_demo_match(db)
+            seed_portal_data(db)
+    except Exception:
+        logger.exception("Startup DB/seed step failed; continuing so API routes can diagnose.")
 
-    if settings.simulator_autostart:
+    run_simulator = settings.simulator_autostart and not IS_VERCEL
+    if run_simulator:
         ball_simulator.start()
+    elif IS_VERCEL:
+        logger.info("Running on Vercel; skipping background ball_simulator loop.")
+
     logger.info("Krikbuzz Live backend ready (db=%s)", "sqlite" if settings.is_sqlite else "postgresql")
     try:
         yield
     finally:
-        await ball_simulator.stop()
+        if run_simulator:
+            await ball_simulator.stop()
 
 
 app = FastAPI(
