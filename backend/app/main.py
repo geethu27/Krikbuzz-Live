@@ -23,28 +23,49 @@ settings = get_settings()
 setup_logging(settings.log_level)
 logger = logging.getLogger(__name__)
 
-IS_VERCEL = bool(os.getenv("VERCEL"))
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+
+
+def _init_database_and_seeds() -> None:
+    """Create tables and seed initial records without crashing cold starts."""
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception:
+        logger.exception("Database create_all failed during startup.")
+        return
+
+    try:
+        with SessionLocal() as db:
+            for step_name, fn in (
+                ("seed_admin_user", seed_admin_user),
+                ("ensure_demo_match", ensure_demo_match),
+                ("seed_portal_data", seed_portal_data),
+            ):
+                try:
+                    fn(db)
+                except Exception:
+                    db.rollback()
+                    logger.exception("Startup step %s failed.", step_name)
+    except Exception:
+        logger.exception("Failed to open DB session during startup.")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Initialize database schema, seed demo match/admin/portal, and manage simulator lifecycle."""
-    try:
-        Base.metadata.create_all(bind=engine)
-        with SessionLocal() as db:
-            seed_admin_user(db)
-            ensure_demo_match(db)
-            seed_portal_data(db)
-    except Exception:
-        logger.exception("Startup DB/seed step failed; continuing so API routes can diagnose.")
+    _init_database_and_seeds()
 
-    run_simulator = settings.simulator_autostart and not IS_VERCEL
+    run_simulator = bool(settings.simulator_autostart) and not IS_VERCEL
     if run_simulator:
         ball_simulator.start()
     elif IS_VERCEL:
         logger.info("Running on Vercel; skipping background ball_simulator loop.")
 
-    logger.info("Krikbuzz Live backend ready (db=%s)", "sqlite" if settings.is_sqlite else "postgresql")
+    logger.info(
+        "Krikbuzz Live backend ready (db=%s, vercel=%s)",
+        "sqlite" if settings.is_sqlite else "postgresql",
+        IS_VERCEL,
+    )
     try:
         yield
     finally:
@@ -84,4 +105,6 @@ app.include_router(predictions.router)
 app.include_router(chat.router)
 app.include_router(ai.router)
 app.include_router(admin.router)
-app.include_router(ws_router.router)
+
+if not IS_VERCEL:
+    app.include_router(ws_router.router)
